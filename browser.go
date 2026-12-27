@@ -16,6 +16,7 @@ import (
 )
 
 const studio = "https://commandcode.ai"
+const remoteCallback = "http://127.0.0.1:5959/callback"
 
 type browserFlow struct {
 	listener          net.Listener
@@ -25,13 +26,15 @@ type browserFlow struct {
 // Caller holds s.mu. Closing the listener doesn't interrupt an active response.
 func (d *keyLogin) stopBrowser() {
 	if b := d.browser; b != nil {
-		b.listener.Close()
+		if b.listener != nil {
+			b.listener.Close()
+		}
 		b.key = ""
 		d.browser = nil
 	}
 }
 
-func (s *service) beginBrowser(state string) api.ManagementResponse {
+func (s *service) beginBrowser(state string, remote bool) api.ManagementResponse {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	d := s.manual[state]
@@ -40,6 +43,14 @@ func (s *service) beginBrowser(state string) api.ManagementResponse {
 	}
 	if d.browser != nil {
 		return keyReply(409, "已有授权正在进行，请先取消或重新发起登录")
+	}
+	if remote {
+		// The browser is on another machine. Never bind a public listener.
+		d.browser = &browserFlow{nonce: rand.Text()}
+		params := url.Values{"state": {d.browser.nonce}, "callback": {remoteCallback}, "mode": {"redirect"}}
+		res := keyReply(200, "")
+		res.Body, _ = json.Marshal(object{"url": studio + "/studio/auth/cli?" + params.Encode()})
+		return res
 	}
 	for port := 5959; port <= 5968; port++ {
 		ln, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
