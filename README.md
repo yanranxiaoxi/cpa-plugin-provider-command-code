@@ -62,7 +62,7 @@ Use one channel at a time. Linux builds need glibc 2.17 or later, so Alpine and 
 
 ### 2. Connect an account
 
-Open **OAuth Login → Command Code** in CPAMC via HTTPS or localhost. Complete one of these within five minutes:
+Open **OAuth Login → Command Code** in CPAMC. Insecure connections show a warning at the bottom without blocking the form. Complete one of these within five minutes:
 
 - **Browser:** on localhost, enter the CPA management key and approve in Command Code Studio. Keep the CPA page open. Automatic completion requires a shared loopback network (127.0.0.1, one port in 5959–5968). Only the official origin and a single-use state are accepted. If your browser blocks the callback, cancel and use the key option. Remote deployments open Studio for manual key creation instead; never expose callback ports publicly.
 - **Existing API key:** paste your [Studio key](https://commandcode.ai/settings/keys) directly. Both paths use the same account checks and API key storage, not renewable OAuth tokens. Existing accounts require no migration.
