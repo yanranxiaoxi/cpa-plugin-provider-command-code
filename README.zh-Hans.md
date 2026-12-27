@@ -60,9 +60,10 @@ plugins:
 
 ### 2. 接入账号
 
-在 [Command Code Studio](https://commandcode.ai/settings/keys) 创建 API Key，然后在 CPAMC 打开
-**OAuth 登录 → Command Code**，并在 5 分钟内填写。打开的是由你自己的 CPA 提供的接入页，并非第三方 OAuth。
-插件只验证密钥和套餐，不会调用模型。
+通过 HTTPS 或 localhost 打开 CPAMC → **OAuth 登录 → Command Code**。请在 5 分钟内任选一种方式：
+
+- **浏览器授权**：通过 localhost 访问时填写 CPA 管理密钥，在 Command Code 官网确认，保持接入页打开。自动接收要求浏览器与 CPA 共享本机回环网络（127.0.0.1 的 5959–5968 中一个临时端口）。仅接受官网来源和一次性状态。回调被拦截时取消并改用密钥。远程部署打开 Studio 后需手动创建并填回密钥，不要将回调端口开放到公网。
+- **已有 API Key**：直接填写 [Studio 密钥](https://commandcode.ai/settings/keys)。两种方式使用同样的账号校验和密钥存储，不产生可续期令牌，不改变套餐权限，旧账号无需迁移。
 
 接入页需要填写 CPA 管理密钥明文，因为配置文件中只保存了 bcrypt 密文。
 

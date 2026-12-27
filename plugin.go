@@ -55,6 +55,9 @@ func newService(host hostFunc) *service {
 func (s *service) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	for _, d := range s.manual {
+		d.stopBrowser()
+	}
 	clear(s.manual)
 }
 
