@@ -20,10 +20,9 @@ import (
 var connectPage []byte
 
 type keyLogin struct {
-	browser *browserFlow
-	until   time.Time
-	busy    bool
-	auth    *api.AuthData
+	until time.Time
+	busy  bool
+	auth  *api.AuthData
 }
 
 func (s *service) startKey() (api.AuthLoginStartResponse, error) {
@@ -43,7 +42,7 @@ func (s *service) startKey() (api.AuthLoginStartResponse, error) {
 		return api.AuthLoginStartResponse{}, errors.New("请稍后再发起登录")
 	}
 	s.manual[state] = d
-	time.AfterFunc(time.Until(d.until), func() { s.mu.Lock(); defer s.mu.Unlock(); d.stopBrowser(); delete(s.manual, state) })
+	time.AfterFunc(time.Until(d.until), func() { s.mu.Lock(); defer s.mu.Unlock(); delete(s.manual, state) })
 	return api.AuthLoginStartResponse{Provider: provider, State: state, URL: origin + "v0/resource/plugins/" + pluginID + "/connect#" + state, ExpiresAt: d.until}, nil
 }
 func (s *service) pollKey(state string) api.AuthLoginPollResponse {
@@ -65,17 +64,11 @@ func keyReply(code int, message string) api.ManagementResponse {
 }
 func (s *service) manage(c client, r api.ManagementRequest) api.ManagementResponse {
 	if r.Method == "GET" && strings.HasSuffix(r.Path, "/connect") {
-		return api.ManagementResponse{StatusCode: 200, Headers: http.Header{"Content-Type": {"text/html; charset=utf-8"}, "Cache-Control": {"no-store"}, "Referrer-Policy": {"no-referrer"}, "Content-Security-Policy": {"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}}, Body: connectPage}
+		return api.ManagementResponse{StatusCode: 200, Headers: http.Header{"Content-Type": {"text/html; charset=utf-8"}, "Cache-Control": {"no-store"}, "Referrer-Policy": {"no-referrer"}, "Content-Security-Policy": {"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}}, Body: connectPage}
 	}
 	var in struct{ State, Key, Action, Nonce string }
-	if r.Method != "POST" || !strings.HasSuffix(r.Path, "/"+provider+"/connect") || len(r.Body) > 8192 || json.Unmarshal(r.Body, &in) != nil {
-		return keyReply(400, "无效请求")
-	}
-	if in.Action != "complete" && (in.Nonce != "" || (in.Action != "" && in.Key != "")) {
-		return keyReply(400, "请选择一种登录方式")
-	}
-	if in.Action == "start" || in.Action == "remote" {
-		return s.beginBrowser(in.State, in.Action == "remote")
+	if r.Method != "POST" || !strings.HasSuffix(r.Path, "/"+provider+"/connect") || len(r.Body) > 8192 || json.Unmarshal(r.Body, &in) != nil || in.Action != "" || in.Nonce != "" || strings.Contains(in.Key, "://") || in.Key == "" || len(in.Key) > 4096 || strings.ContainsAny(in.Key, " \t\r\n") {
+		return keyReply(400, "请检查 API Key")
 	}
 	s.mu.Lock()
 	d := s.manual[in.State]
@@ -83,37 +76,6 @@ func (s *service) manage(c client, r api.ManagementRequest) api.ManagementRespon
 		s.mu.Unlock()
 		return keyReply(409, "登录已处理或失效")
 	}
-	switch in.Action {
-	case "cancel":
-		d.stopBrowser()
-		s.mu.Unlock()
-		return keyReply(200, "已取消授权")
-	case "finish":
-		if d.browser == nil || d.browser.listener == nil {
-			s.mu.Unlock()
-			return keyReply(409, "授权已结束，请重新发起")
-		}
-		if d.browser.key == "" {
-			s.mu.Unlock()
-			return keyReply(202, "等待官网授权")
-		}
-		in.Key = d.browser.key
-	case "complete":
-		if d.browser == nil || d.browser.listener != nil || in.Nonce == "" || in.Nonce != d.browser.nonce {
-			s.mu.Unlock()
-			return keyReply(409, "回调与本次授权不匹配，请重新发起授权")
-		}
-		fallthrough
-	case "":
-		if in.Key == "" || len(in.Key) > 4096 || strings.ContainsAny(in.Key, " \t\r\n") {
-			s.mu.Unlock()
-			return keyReply(400, "请检查 API Key")
-		}
-	default:
-		s.mu.Unlock()
-		return keyReply(400, "未知登录操作")
-	}
-	d.stopBrowser()
 	d.busy = true
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); d.busy = false; s.mu.Unlock() }()

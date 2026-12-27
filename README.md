@@ -62,12 +62,9 @@ Use one channel at a time. Linux builds need glibc 2.17 or later, so Alpine and 
 
 ### 2. Connect an account
 
-Open **OAuth Login → Command Code** in CPAMC. Insecure connections show a warning at the bottom without blocking the form. Complete one of these within five minutes:
-
-- **Browser:** enter the CPA management key and keep the form open. Localhost uses automatic completion on a shared loopback network. Choose manual callback for isolated containers; it is the default for remote hosts.
-- **Manual callback:** follow the approval link. If redirected to 127.0.0.1:5959, copy the complete address even if the connection fails. Paste it into this plugin's form, not the generic CPA callback field. If no link is available, cancel and use the key option.
-- Treat that URL as a long-lived API key. Use HTTPS and a trusted device with no other listener on that port. Never share the link; clear clipboard and browser history afterwards. The form parses locally without fetching the pasted URL. State correlates the attempt but does not prove issuance.
-- **Existing API key:** paste your [Studio key](https://commandcode.ai/settings/keys) directly. Both paths use the same account checks and API key storage, not renewable OAuth tokens. Existing accounts require no migration.
+Create an API key in [Command Code Studio](https://commandcode.ai/settings/keys). In CPAMC open
+**OAuth Login → Command Code** and enter the key within 5 minutes. This opens a form served by your own CPA; it is
+not third-party OAuth. The plugin checks the key and plan without running a model.
 
 The form asks for the CPA management key in plain text, because the config file stores only a bcrypt hash.
 
