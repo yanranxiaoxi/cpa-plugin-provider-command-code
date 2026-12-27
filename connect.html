@@ -26,8 +26,8 @@ button.secondary{background:#eef0ff;color:#29308f}a{color:#3435ac;font-weight:60
 <div id="entry" hidden><p><a target="_blank" rel="noopener noreferrer" href="https://commandcode.ai/settings/keys">在 Studio 创建 API Key ↗</a></p><label>Command Code API Key<input type="password" id="key" required maxlength="4096" autocomplete="off"></label>
 <button type="submit">验证并接入</button>
 <button type="button" class="secondary" id="back">返回</button></div>
-</form><output aria-live="polite"></output>
-<p id="insecure" role="note" hidden style="margin:18px 0 0;padding:12px;border-radius:9px;background:#fff4df;color:#804300">当前连接不安全，CPA 管理密钥和 API Key 可能被截获。建议使用 HTTPS，或仅在可信内网中操作。</p>
+</form>
+<output id="msg" aria-live="polite"></output>
 </main>
 <script>
 const id='provider-command-code',state=location.hash.slice(1),el=id=>document.getElementById(id),form=el('form'),msg=document.querySelector('output');
@@ -37,13 +37,13 @@ let headers,timer,busy=false,active=false;
 function view(which){for(const k of ['choices','waiting','entry'])el(k).hidden=k!==which;el('key').disabled=which!=='entry';el('admin').disabled=which==='waiting'}
 function reset(){clearTimeout(timer);active=false;headers=null;form.reset();el('link').removeAttribute('href');view('choices')}
 reset();
-el('insecure').hidden=window.isSecureContext===true;
-if(!state.startsWith('key-')||state.length<=4){form.hidden=true;msg.textContent='接入链接无效，请从 CPAMC 重新发起接入。'}
+const warning=isSecureContext?'':'当前是 HTTP 连接，认证信息会明文传输。请改用 HTTPS，或仅在可信内网中操作。';
+if(!state.startsWith('key-')||state.length<=4){form.hidden=true;msg.textContent='链接已失效，请从 CPAMC 重新发起接入。'}else{msg.textContent=warning}
 const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
 if(!local){el('browser').textContent='浏览器登录 Studio';el('hint').textContent='远程部署不自动接收本机回调。请登录 Studio 创建密钥，再回到此页填写。'}
-el('manual').onclick=()=>{view('entry');msg.textContent='';el('key').focus()};el('back').onclick=()=>{view('choices');el('key').value='';msg.textContent=''};
+el('manual').onclick=()=>{view('entry');msg.textContent=warning;el('key').focus()};el('back').onclick=()=>{view('choices');el('key').value='';msg.textContent=warning};
 async function request(action){
- if(busy)return;busy=true;for(const b of form.querySelectorAll('button'))b.disabled=true;
+ if(busy)return;busy=true;if(!action||action==='start')msg.textContent='正在验证，请勿重复提交…';for(const b of form.querySelectorAll('button'))b.disabled=true;
  try{
  if(!headers){if(!el('admin').value.trim())throw Error('请填写 CPA 管理密钥。');headers={Authorization:'Bearer '+el('admin').value.trim(),'Content-Type':'application/json'};el('admin').value='';
  const r=await fetch(base+'plugins',{headers,redirect:'error',cache:'no-store'});if(!r.ok)throw Error('请核对 CPA 管理密钥。');
