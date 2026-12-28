@@ -11,13 +11,21 @@ button{background:#494ac4;color:white;cursor:pointer}
 button:disabled{opacity:.55;cursor:wait}
 button.secondary{background:#eef0ff;color:#29308f}
 output{display:block;overflow-wrap:anywhere;color:#29308f}
+.key-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px}
+.key-row a{margin-left:auto;color:#494ac4;font-size:14px;white-space:nowrap;text-underline-offset:3px}
+.key-row a:hover{color:#29308f}
+.key-row a:focus-visible{outline:2px solid #494ac4;outline-offset:3px;border-radius:2px}
 </style>
 <main><small>CPA / 添加认证文件</small><h1>Command Code</h1>
 <p>这是 CPA 插件页面，并非 Command Code 官网。请只在你控制的 CPA 服务器上操作。管理密钥仅用于本次管理请求。API Key 将保存在 CPA 认证文件中。</p>
 <p class="notice">请使用 Command Code Studio 中创建的 API Key，支持 GOAT、Pro、Max、Team 套餐和按量付费。<strong>$1 的 Go 套餐仅限官方客户端使用，无法接入。</strong>套餐额度用完后会继续扣除已购余额。</p>
 <form id="form" autocomplete="off">
 <label>CPA 管理密钥<input type="password" id="admin" required autocomplete="off"></label>
-<label>Command Code API Key<input type="password" id="key" required maxlength="4096" autocomplete="off"></label>
+<div class="key-row">
+<label for="key">Command Code API Key</label>
+<a href="https://commandcode.ai/settings/keys" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">管理 API Key <span aria-hidden="true">↗</span></a>
+</div>
+<input type="password" id="key" required maxlength="4096" autocomplete="off">
 <button type="submit">验证并接入</button>
 </form>
 <output id="msg" aria-live="polite"></output>
